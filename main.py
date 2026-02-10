@@ -1,6 +1,7 @@
 from pprint import pprint
 import csv
 import re
+from collections import defaultdict
 
 # Регулярное выражение для разбора телефонного номера
 pattern = re.compile(r"""
@@ -36,13 +37,28 @@ def normalize(phone):
     return base
 
 
+def merge_records(rec1, rec2):
+    """
+    Функция объединения двух записей
+    :param rec1: первая запись
+    :param rec2: вторая запись
+    :return: результат объединения
+    """
+    merged = []
+    for val1, val2 in zip(rec1, rec2):
+        if val1 and val2:
+            merged.append(val1)
+        else:
+            merged.append(val1 or val2)
+    return merged
+
+
 if __name__ == '__main__':
     with open("phonebook_raw.csv", newline="", encoding="utf-8") as f:
         rows = csv.reader(f, delimiter=",")
         contacts_list = list(rows)
 
     # Задание 1 - разнести ФИО на правильные позиции.
-    # Решил не выносить в отдельную функцию, т.к. решение в две строчки
     for row in contacts_list[1:]:
         fio = ((" ".join(row[0:3])).strip()).split()
 
@@ -54,11 +70,19 @@ if __name__ == '__main__':
         row[5] = normalize(row[5])
 
     # Задание 3 - объединить дубликаты
+    header = contacts_list[0]
+    merged_dict = defaultdict(lambda: [''] * len(header))
+    for row in contacts_list[1:]:
+        key = (row[0], row[1])  # lastname, firstname
+        merged_dict[key] = merge_records(merged_dict[key], row)
+
+    new_contacts_list = [header]
+    for key, value in merged_dict.items():
+        new_contacts_list.append(value)
 
     # код для записи файла в формате CSV
     with open("phonebook.csv", "w", newline="", encoding="utf-8") as f:
         datawriter = csv.writer(f, delimiter=',')
-        # Вместо contacts_list подставьте свой список
-        datawriter.writerows(contacts_list)
+        datawriter.writerows(new_contacts_list)
 
     pass
